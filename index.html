@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Apple Mismatch Sheet Generator</title>
+
+<style>
+body{
+font-family: Arial;
+margin:40px;
+}
+
+input{
+width:500px;
+padding:10px;
+}
+
+button{
+padding:10px 20px;
+margin-top:10px;
+}
+</style>
+
+</head>
+
+<body>
+
+<h2>Apple Location Mismatch Sheet Generator</h2>
+
+<p>Enter ShortIDs (comma separated)</p>
+
+<input id="shortids" placeholder="1556695,1556696,1556697">
+
+<br>
+
+<button onclick="generate()">Generate File</button>
+
+<p id="status"></p>
+
+<script>
+
+function generate(){
+
+const ids = document.getElementById("shortids").value
+
+document.getElementById("status").innerText = "Processing..."
+
+fetch("http://127.0.0.1:5000/generate",{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+shortids:ids
+})
+})
+.then(res => res.blob())
+.then(blob => {
+
+const url = window.URL.createObjectURL(blob)
+
+const a = document.createElement("a")
+
+a.href = url
+a.download = "Apple_Issue_Output.xlsx"
+
+a.click()
+
+document.getElementById("status").innerText = "Download Ready"
+
+})
+
+}
+
+</script>
+
+</body>
+</html>
