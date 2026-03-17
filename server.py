@@ -29,7 +29,9 @@ problem_map = {
     "WEBSITE_LINK": "Website"
 }
 
-template_path = "Location_issue_template.xlsx"
+# IMPORTANT: safer template path
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+template_path = os.path.join(BASE_DIR, "Location_issue_template.xlsx")
 
 
 @app.route("/")
@@ -40,7 +42,9 @@ def home():
 @app.route("/generate", methods=["POST"])
 def generate():
 
-    short_ids = request.json["shortids"]
+    data = request.get_json()
+    short_ids = data["shortids"]
+
     short_ids = [int(x.strip()) for x in short_ids.split(",")]
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
