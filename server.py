@@ -1,9 +1,9 @@
+import os
+import requests
 from flask import Flask, request, send_file
 from flask_cors import CORS
-import requests
 from datetime import datetime
 import openpyxl
-import os
 
 app = Flask(__name__)
 CORS(app)
@@ -15,21 +15,31 @@ headers = {
     "Content-Type": "application/json"
 }
 
+# Mapping API mismatch keys → Apple dropdown values
 problem_map = {
     "FULL_ADDRESS": "Address",
     "ADDRESS": "Address",
+
     "BUSINESS_HOURS": "Hours",
     "HOURS": "Hours",
+
     "PRIMARY_CATEGORY": "Category",
     "CATEGORY": "Category",
+
     "BUSINESS_NAME": "Business Name",
     "NAME": "Business Name",
+
     "PHONE": "Phone Number",
+
     "WEBSITE": "Website",
-    "WEBSITE_LINK": "Website"
+    "WEBSITE_LINK": "Website",
+
+    "POSTAL_CODE": "Postal Code",
+    "CITY": "City",
+    "STATE": "State"
 }
 
-# IMPORTANT: safer template path
+# Safe template path
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 template_path = os.path.join(BASE_DIR, "Location_issue_template.xlsx")
 
@@ -43,22 +53,31 @@ def home():
 def generate():
 
     data = request.get_json()
-    short_ids = data["shortids"]
 
+    short_ids = data["shortids"]
     short_ids = [int(x.strip()) for x in short_ids.split(",")]
 
+    # Create unique filename
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     output_file = f"Apple_Issue_Output_{timestamp}.xlsx"
+    output_path = os.path.join(BASE_DIR, output_file)
 
+    # Load template
     wb = openpyxl.load_workbook(template_path)
     ws = wb.active
 
     row = ws.max_row + 1
 
-    response = requests.post(API_URL, headers=headers, json=short_ids)
-    data = response.json()
+    # API call with timeout
+    response = requests.post(
+        API_URL,
+        headers=headers,
+        json=short_ids,
+        timeout=60
+    )
 
-    details = data.get("appleBusinessMismatchDetails", {})
+    api_data = response.json()
+    details = api_data.get("appleBusinessMismatchDetails", {})
 
     for sid in short_ids:
 
@@ -81,24 +100,31 @@ def generate():
             incorrect = value.get("actualValue")
             correct = value.get("expectedValue")
 
-            problem = problem_map.get(key.upper())
+            normalized_key = key.upper()
+
+            problem = problem_map.get(normalized_key)
 
             if not problem:
                 continue
 
-            ws.cell(row=row, column=1).value = company_id
-            ws.cell(row=row, column=2).value = brand_id
-            ws.cell(row=row, column=3).value = partner_location_id
-            ws.cell(row=row, column=4).value = apple_location_id
+            ws.cell(row=row, column=1).value = str(company_id)
+            ws.cell(row=row, column=2).value = str(brand_id)
+            ws.cell(row=row, column=3).value = str(partner_location_id)
+            ws.cell(row=row, column=4).value = str(apple_location_id)
             ws.cell(row=row, column=5).value = problem
             ws.cell(row=row, column=6).value = incorrect
             ws.cell(row=row, column=7).value = correct
 
             row += 1
 
-    wb.save(output_file)
+    wb.save(output_path)
 
-    return send_file(output_file, as_attachment=True)
+    return send_file(
+        output_path,
+        as_attachment=True,
+        download_name=output_file,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
 
 
 if __name__ == "__main__":
