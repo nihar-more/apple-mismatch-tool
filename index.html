@@ -2,42 +2,18 @@
 <html>
 
 <head>
-
-<title>Apple Mismatch Sheet Generator</title>
-
-<style>
-
-body{
-font-family:Arial;
-margin:40px;
-}
-
-input{
-width:500px;
-padding:10px;
-}
-
-button{
-padding:10px 20px;
-margin-top:10px;
-cursor:pointer;
-}
-
-</style>
-
+<title>Apple Mismatch Generator</title>
 </head>
 
 <body>
 
-<h2>Apple Location Mismatch Sheet Generator</h2>
-
-<p>Enter ShortIDs (comma separated)</p>
+<h2>Apple Location Issue Generator</h2>
 
 <input id="shortids" placeholder="1556695,1556696,1556697">
 
 <br><br>
 
-<button onclick="generate()">Generate File</button>
+<button onclick="generate()">Generate</button>
 
 <p id="status"></p>
 
@@ -47,26 +23,24 @@ function generate(){
 
 const ids = document.getElementById("shortids").value
 
-document.getElementById("status").innerText = "Processing..."
+document.getElementById("status").innerText="Processing..."
 
-fetch("/generate",{      // IMPORTANT CHANGE HERE
+fetch("/generate",{
 method:"POST",
 headers:{
 "Content-Type":"application/json"
 },
-body:JSON.stringify({
-shortids:ids
+body:JSON.stringify({shortids:ids})
 })
-})
-.then(res => res.blob())
-.then(blob => {
+.then(res=>res.blob())
+.then(blob=>{
 
-const url = window.URL.createObjectURL(blob)
+const url=window.URL.createObjectURL(blob)
 
-const a = document.createElement("a")
+const a=document.createElement("a")
 
-a.href = url
-a.download = "Apple_Issue_Output.xlsx"
+a.href=url
+a.download="Apple_Issue_Output.xlsx"
 
 document.body.appendChild(a)
 
@@ -74,13 +48,11 @@ a.click()
 
 a.remove()
 
-document.getElementById("status").innerText = "Download Ready"
+document.getElementById("status").innerText="Download Ready"
 
 })
-.catch(error => {
-
-document.getElementById("status").innerText = "Error generating file"
-
+.catch(()=>{
+document.getElementById("status").innerText="Error generating file"
 })
 
 }
@@ -88,5 +60,4 @@ document.getElementById("status").innerText = "Error generating file"
 </script>
 
 </body>
-
 </html>
